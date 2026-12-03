@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Somnia — трекер сна</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: rgba(20, 27, 49, .88);
+      --panel-soft: #131a2d;
+      --line: rgba(148, 163, 184, .14);
+      --text: #f1f5f9;
+      --muted: #929db5;
+      --accent: #a5a4ff;
+      --accent-strong: #818cf8;
+      --cyan: #67d6d3;
+      --pink: #e9a6d9;
+      --warning: #f6c779;
+      --danger: #f28a9a;
+      --radius: 20px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 68% -12%, rgba(86, 73, 176, .24), transparent 38%),
+        radial-gradient(ellipse at 8% 38%, rgba(28, 73, 105, .13), transparent 35%),
+        var(--bg);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button, input, select, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 248px; flex: 0 0 248px; padding: 28px 18px 22px;
+      border-right: 1px solid var(--line); background: rgba(10, 15, 30, .65);
+      display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 3px 11px 33px; }
+    .brand-mark {
+      width: 38px; height: 38px; display: grid; place-items: center; border-radius: 14px;
+      background: linear-gradient(145deg, #827cf4, #5455b5); box-shadow: 0 8px 26px #7770f533;
+    }
+    .brand-mark svg { width: 22px; }
+    .brand-name { font-size: 17px; font-weight: 720; letter-spacing: -.5px; }
+    .brand-caption { color: var(--muted); font-size: 11px; margin-top: -2px; }
+    .nav-label { color: #707c96; font-size: 10px; text-transform: uppercase; letter-spacing: 1.35px; padding: 5px 12px 10px; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px;
+      color: #a1abc0; font-size: 13px; transition: .2s ease;
+    }
+    .nav-link svg { width: 18px; height: 18px; opacity: .8; }
+    .nav-link:hover, .nav-link.active { background: rgba(129, 140, 248, .12); color: #e7e7ff; }
+    .nav-link.active { box-shadow: inset 2px 0 #9c9bff; }
+    .sidebar-bottom { margin-top: auto; }
+    .goal-mini { border: 1px solid var(--line); border-radius: 16px; padding: 15px; background: #ffffff05; }
+    .goal-mini-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .goal-mini-title { color: var(--muted); font-size: 11px; }
+    .goal-edit { padding: 2px 0; border: 0; background: transparent; color: #a7a5ed; cursor: pointer; font-size: 10px; }
+    .goal-edit:hover { color: #d3d0ff; }
+    .goal-mini-value { font-size: 23px; font-weight: 650; margin: 3px 0 11px; }
+    .goal-mini-value small { color: var(--muted); font-size: 12px; font-weight: 400; }
+    .progress-track { height: 5px; border-radius: 9px; background: #ffffff12; overflow: hidden; }
+    .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, #7376e9, #b6a5ff); border-radius: inherit; transition: width .4s ease; }
+    .goal-hint { color: #7e8aa3; font-size: 10px; margin-top: 9px; }
+    .main { width: min(100% - 248px, 1440px); margin: 0 auto; padding: 30px clamp(22px, 4vw, 58px) 65px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 27px; }
+    .breadcrumb { color: #8590a8; font-size: 12px; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .today-label { color: #c0c8d8; font-size: 12px; padding-right: 7px; }
+    .icon-button, .avatar {
+      width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 12px; background: #ffffff06;
+      display: grid; place-items: center; color: #c3cbe0;
+    }
+    .icon-button svg { width: 17px; }
+    .avatar { border-radius: 50%; width: 36px; height: 36px; font-weight: 650; color: #d7d4ff; background: #7974d52b; border-color: #9c97ec30; }
+    .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin: 0 0 24px; }
+    .eyebrow { color: #a7a5ed; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 650; }
+    h1 { font-size: clamp(26px, 3vw, 35px); letter-spacing: -1.2px; line-height: 1.15; margin: 7px 0 8px; font-weight: 650; }
+    .welcome p { color: var(--muted); margin: 0; font-size: 13px; }
+    .date-chip { padding: 9px 13px; border: 1px solid var(--line); border-radius: 11px; color: #b7c0d2; font-size: 11px; white-space: nowrap; background: #ffffff04; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .metric-card, .panel {
+      background: linear-gradient(145deg, rgba(24, 31, 55, .91), rgba(17, 24, 43, .9));
+      border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 36px #02061712;
+    }
+    .metric-card { min-height: 140px; padding: 17px 18px 15px; position: relative; overflow: hidden; }
+    .metric-card:after { content: ""; position: absolute; width: 80px; height: 80px; right: -25px; top: -34px; border-radius: 50%; background: var(--glow, #9595ff); opacity: .08; filter: blur(8px); }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; color: #a1abc0; font-size: 11px; gap: 8px; }
+    .metric-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; color: var(--tone, var(--accent)); background: color-mix(in srgb, var(--tone, var(--accent)) 13%, transparent); }
+    .metric-icon svg { width: 16px; height: 16px; }
+    .metric-value { font-size: 25px; letter-spacing: -.7px; font-weight: 660; margin: 11px 0 2px; }
+    .metric-foot { color: #8994aa; font-size: 10px; }
+    .metric-foot .positive { color: #77d3bc; }
+    .metric-foot .negative { color: #e5a89d; }
+    .panel { padding: 20px; }
+    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 15px; }
+    .panel-title { font-size: 14px; font-weight: 630; margin: 0; letter-spacing: -.15px; }
+    .panel-subtitle { color: #8792a9; font-size: 11px; margin: 4px 0 0; }
+    .segmented { display: inline-flex; gap: 3px; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: #090f1d88; }
+    .segmented button { cursor: pointer; border: 0; color: #8d98b0; background: transparent; font-size: 10px; border-radius: 7px; padding: 6px 9px; }
+    .segmented button.selected { background: #7774db30; color: #d8d6ff; }
+    .chart-panel { margin-bottom: 15px; }
+    .chart-key { display: flex; gap: 14px; align-items: center; color: #8994aa; font-size: 10px; }
+    .key-item { display: flex; align-items: center; gap: 6px; }
+    .key-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-strong); }
+    .key-line { width: 14px; border-top: 1px dashed #e6b96d; }
+    .chart-wrap { width: 100%; height: 230px; position: relative; }
+    .chart-wrap svg { width: 100%; height: 100%; overflow: visible; display: block; }
+    .chart-gridline { stroke: #ffffff0d; stroke-width: 1; }
+    .chart-axis { fill: #75819a; font-size: 9px; font-family: inherit; }
+    .chart-bar { fill: url(#barGradient); transition: opacity .2s; }
+    .chart-bar:hover { opacity: .75; }
+    .chart-target { stroke: #e6b96d; stroke-width: 1.5; stroke-dasharray: 4 5; }
+    .chart-empty { height: 100%; display: grid; place-items: center; text-align: center; color: #7e899f; font-size: 12px; }
+    .chart-empty span { display: block; font-size: 26px; margin-bottom: 7px; opacity: .7; }
+    .insights-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 15px; margin-bottom: 15px; }
+    .quality-chart { height: 165px; }
+    .quality-chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .correlation-list { display: grid; gap: 10px; }
+    .correlation-row { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; align-items: center; }
+    .correlation-name { color: #bec7d7; font-size: 11px; display: flex; align-items: center; gap: 7px; }
+    .correlation-score { font-size: 10px; color: #95a0b4; }
+    .correlation-track { height: 5px; border-radius: 8px; background: #ffffff0c; overflow: hidden; grid-column: 1 / -1; }
+    .correlation-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7874df, #81c9c5); }
+    .empty-note { color: #7e899f; font-size: 11px; text-align: center; padding: 24px 8px; }
+    .lower-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 15px; margin: 0 0 15px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label, .field-label { color: #aeb8ca; font-size: 11px; font-weight: 540; }
+    .field input, .field select, .field textarea, .filter-select {
+      min-width: 0; width: 100%; color: #e4e9f1; background: #0c1323; border: 1px solid #ffffff14;
+      border-radius: 10px; padding: 10px 11px; outline: none; transition: border-color .2s, box-shadow .2s; font-size: 12px;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus, .filter-select:focus { border-color: #8884e7a8; box-shadow: 0 0 0 3px #8580eb18; }
+    .field input[type="date"], .field input[type="time"] { color-scheme: dark; }
+    .field textarea { resize: vertical; min-height: 70px; }
+    .duration-preview { min-height: 20px; color: #a9a4ff; font-size: 11px; }
+    .quality-options { display: flex; gap: 8px; }
+    .quality-option { position: relative; }
+    .quality-option input { position: absolute; opacity: 0; pointer-events: none; }
+    .quality-option label { width: 39px; height: 38px; border: 1px solid #ffffff16; background: #0c1323; border-radius: 10px; display: grid; place-items: center; cursor: pointer; font-size: 18px; transition: .2s; }
+    .quality-option input:checked + label { border-color: #9994f0; background: #817cf02b; transform: translateY(-2px); }
+    .quality-option input:focus-visible + label { outline: 2px solid #a5a4ff; }
+    .tag-options { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tag-chip { position: relative; }
+    .tag-chip input { position: absolute; opacity: 0; }
+    .tag-chip label { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid #ffffff15; border-radius: 20px; color: #a2acc0; background: #0c1323; cursor: pointer; font-size: 10px; transition: .2s; }
+    .tag-chip input:checked + label { border-color: #9290e5a3; color: #dedcff; background: #7470d52b; }
+    .tag-chip input:focus-visible + label { outline: 2px solid #a5a4ff; }
+    .button-row { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin-top: 3px; }
+    .btn { border: 1px solid transparent; border-radius: 10px; padding: 9px 13px; cursor: pointer; font-size: 11px; font-weight: 620; transition: transform .18s, background .18s, border-color .18s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, #817cf0, #6863ce); color: white; box-shadow: 0 6px 16px #6c66dd30; }
+    .btn-primary:hover { background: linear-gradient(135deg, #918cf8, #7771df); }
+    .btn-secondary { background: #ffffff08; border-color: #ffffff15; color: #c4ccdc; }
+    .btn-quiet { background: transparent; color: #9da7bb; padding-left: 6px; padding-right: 6px; }
+    .cycle-intro { color: #939eb4; font-size: 11px; margin: -4px 0 17px; }
+    .cycle-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 14px; }
+    .cycle-tabs button { border: 1px solid var(--line); color: #9ba5ba; background: #0c1323; border-radius: 9px; padding: 8px 7px; cursor: pointer; font-size: 10px; }
+    .cycle-tabs button.selected { color: #e0deff; border-color: #827ee080; background: #7974db25; }
+    .cycle-input-row { display: flex; gap: 8px; }
+    .cycle-input-row input { flex: 1; min-width: 0; color: #e4e9f1; background: #0c1323; border: 1px solid #ffffff14; border-radius: 10px; padding: 10px; outline: none; color-scheme: dark; font-size: 12px; }
+    .cycle-results { display: grid; gap: 7px; margin-top: 14px; }
+    .cycle-result { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-radius: 10px; background: #ffffff06; border: 1px solid #ffffff0b; }
+    .cycle-result.recommended { border-color: #8983ed59; background: #7770d318; }
+    .cycle-time { color: #e0deff; font-size: 14px; font-weight: 650; }
+    .cycle-detail { color: #8590a5; font-size: 10px; }
+    .cycle-empty { font-size: 10px; color: #818da3; }
+    .history-panel { margin-top: 15px; }
+    .history-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .filter-select { width: auto; padding: 7px 10px; font-size: 10px; }
+    .history-list { display: grid; gap: 8px; }
+    .history-item { display: grid; grid-template-columns: 1.1fr 1fr 1fr auto; align-items: center; gap: 12px; padding: 12px; border-radius: 13px; border: 1px solid #ffffff0c; background: #0e1526a3; }
+    .history-date { color: #e2e7f0; font-size: 11px; font-weight: 600; }
+    .history-note { color: #7f8ba3; font-size: 10px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    .history-time { color: #bec7d7; font-size: 11px; }
+    .history-duration { color: #dddafa; font-size: 11px; font-weight: 600; }
+    .history-quality { font-size: 11px; color: #e7c37a; white-space: nowrap; }
+    .history-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+    .history-tag { font-size: 9px; color: #a8a4e7; background: #817cf01c; padding: 2px 6px; border-radius: 9px; }
+    .history-actions { display: flex; gap: 5px; justify-content: flex-end; }
+    .small-action { border: 1px solid #ffffff12; border-radius: 8px; color: #9da7bb; background: #ffffff05; cursor: pointer; padding: 6px 8px; font-size: 10px; }
+    .small-action:hover { color: #e3e5ff; border-color: #8a85e866; }
+    .empty-history { padding: 32px 12px; text-align: center; color: #7e899f; font-size: 12px; }
+    .data-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .data-label { color: #8792a9; font-size: 10px; margin-right: auto; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 20; padding: 11px 15px; border: 1px solid #ffffff1c; border-radius: 12px; background: #1b2540; color: #e7e9f5; box-shadow: 0 12px 35px #0006; font-size: 12px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .25s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .mobile-nav { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 1080px) {
+      .sidebar { width: 220px; flex-basis: 220px; }
+      .main { width: calc(100% - 220px); padding-left: 28px; padding-right: 28px; }
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .sidebar { display: none; }
+      .main { width: 100%; padding: 20px 17px 92px; }
+      .topbar { margin-bottom: 24px; }
+      .welcome { align-items: flex-start; }
+      .date-chip { display: none; }
+      .insights-grid, .lower-grid { grid-template-columns: 1fr; }
+      .mobile-nav {
+        position: fixed; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; bottom: 0; left: 0; right: 0; z-index: 10;
+        padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: #0c1222ed; backdrop-filter: blur(16px); border-top: 1px solid var(--line);
+      }
+      .mobile-nav a { display: grid; justify-items: center; gap: 3px; color: #8994aa; font-size: 9px; padding: 4px; }
+      .mobile-nav a.active { color: #c9c6ff; }
+      .mobile-nav svg { width: 18px; height: 18px; }
+    }
+    @media (max-width: 480px) {
+      .main { padding-left: 13px; padding-right: 13px; }
+      .metrics-grid { gap: 9px; }
+      .metric-card { min-height: 128px; padding: 13px; }
+      .metric-value { font-size: 22px; }
+      .panel { padding: 15px; border-radius: 16px; }
+      .panel-heading { gap: 8px; }
+      .chart-wrap { height: 200px; }
+      .history-item { grid-template-columns: 1fr auto; gap: 6px 10px; }
+      .history-item > .history-mid { grid-column: 1; }
+      .history-actions { grid-column: 2; grid-row: 1 / span 3; }
+      .history-note { max-width: 210px; }
+      .history-tools { justify-content: flex-start; }
+      .data-label { width: 100%; }
+      .topbar-actions .today-label { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="Somnia, на главную">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16.8 15.6A8.3 8.3 0 0 1 8.4 7.2a8.6 8.6 0 1 0 8.4 8.4Z" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m17.6 5 .4 1.3 1.3.4-1.3.4-.4 1.3-.4-1.3-1.3-.4 1.3-.4.4-1.3Z" fill="white"/></svg>
+        </span>
+        <span><span class="brand-name">somnia</span><span class="brand-caption">пространство сна</span></span>
+      </a>
+      <div class="nav-label">Меню</div>
+      <nav class="nav-list" aria-label="Главная навигация">
+        <a class="nav-link active" href="#overview" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="10.5" width="7" height="10" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>Обзор</a>
+        <a class="nav-link" href="#log" data-nav="log"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke="currentColor" stroke-width="1.5"/></svg>Добавить запись</a>
+        <a class="nav-link" href="#history" data-nav="history"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 4.5v4h4M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>История</a>
+        <a class="nav-link" href="#cycles" data-nav="cycles"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4m9.2 9.2L18 18m0-12-1.4 1.4m-9.2 9.2L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/></svg>Циклы сна</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="goal-mini">
+          <div class="goal-mini-head"><div class="goal-mini-title">Твоя цель на ночь</div><button class="goal-edit" type="button" id="editGoal">изменить</button></div>
+          <div class="goal-mini-value"><span id="sidebarGoal">8</span> <small>часов</small></div>
+          <div class="progress-track"><div class="progress-fill" id="goalProgress"></div></div>
+          <div class="goal-hint" id="goalHint">Небольшие привычки — большие перемены</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="breadcrumb">Твой ритм <span aria-hidden="true">/</span> Обзор</div>
+        <div class="topbar-actions">
+          <span class="today-label" id="topDate"></span>
+          <button class="icon-button" id="quickAdd" aria-label="Перейти к добавлению записи" title="Добавить запись"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <div class="avatar" aria-label="Профиль">S</div>
+        </div>
+      </div>
+
+      <section id="overview">
+        <div class="welcome">
+          <div>
+            <div class="eyebrow">Тихая ночь — ясный день</div>
+            <h1>Добрый вечер<span aria-hidden="true">,</span> <span id="greetingName">друг</span> <span aria-hidden="true">✦</span></h1>
+            <p>Каждая ночь — возможность почувствовать себя лучше.</p>
+          </div>
+          <div class="date-chip" id="dateChip"></div>
+        </div>
+
+        <div class="metrics-grid" aria-label="Ключевые показатели сна">
+          <article class="metric-card" style="--tone:#aaa5ff;--glow:#aaa5ff">
+            <div class="metric-top"><span>Средняя длительность</span><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+            <div class="metric-value" id="avgDuration">—</div><div class="metric-foot" id="durationFoot">За последние 7 ночей</div>
+          </article>
+          <article class="metric-card" style="--tone:#f1bd76;--glow:#f1bd76">
+            <div class="metric-top"><span>Качество сна</span><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span></div>
+            <div class="metric-value" id="avgQuality">—</div><div class="metric-foot" id="qualityFoot">Средняя оценка за неделю</div>
+          </article>
+          <article class="metric-card" style="--tone:#6ed4c1;--glow:#6ed4c1">
+            <div class="metric-top"><span>Баланс сна</span><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 17.5 9 12l3.5 3.5L20 7.5M14.5 7.5H20v5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+            <div class="metric-value" id="sleepBalance">—</div><div class="metric-foot" id="balanceFoot">Долг / профицит за 7 ночей</div>
+          </article>
+          <article class="metric-card" style="--tone:#e8a7d8;--glow:#e8a7d8">
+            <div class="metric-top"><span>Серия режима</span><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21c4.2-2.5 6-5.2 6-8.5a6 6 0 0 0-12 0C6 15.8 7.8 18.5 12 21Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 4c1-1 1-2 0-3M8 5C8 3.5 7.5 3 7 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span></div>
+            <div class="metric-value" id="streakValue">0 дней</div><div class="metric-foot" id="streakFoot">Заполни дневник — найди свой ритм</div>
+          </article>
+        </div>
+
+        <section class="panel chart-panel" aria-labelledby="durationChartTitle">
+          <div class="panel-heading">
+            <div><h2 class="panel-title" id="durationChartTitle">Продолжительность сна</h2><p class="panel-subtitle">Как менялся твой отдых день за днём</p></div>
+            <div style="display:grid;justify-items:end;gap:8px">
+              <div class="segmented" role="group" aria-label="Период графика">
+                <button type="button" class="selected" data-range="7" aria-pressed="true">7 дней</button>
+                <button type="button" data-range="30" aria-pressed="false">30 дней</button>
+              </div>
+              <div class="chart-key"><span class="key-item"><i class="key-dot"></i>Сон</span><span class="key-item"><i class="key-line"></i>Цель</span></div>
+            </div>
+          </div>
+          <div class="chart-wrap" id="durationChart" role="img" aria-label="Столбчатая диаграмма продолжительности сна"></div>
+        </section>
+
+        <div class="insights-grid">
+          <section class="panel" aria-labelledby="qualityChartTitle">
+            <div class="panel-heading"><div><h2 class="panel-title" id="qualityChartTitle">Качество сна</h2><p class="panel-subtitle">Оценка по твоим ощущениям</p></div><span class="metric-icon" style="--tone:#f1bd76"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 15.5 8.5 11l3 3L20 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 6H20v4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+            <div class="quality-chart" id="qualityChart" role="img" aria-label="Линейный график качества сна"></div>
+          </section>
+          <section class="panel" aria-labelledby="correlationTitle">
+            <div class="panel-heading"><div><h2 class="panel-title" id="correlationTitle">Что влияет на сон</h2><p class="panel-subtitle">Среднее качество по твоим факторам</p></div></div>
+            <div id="correlations" class="correlation-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <div class="lower-grid">
+        <section class="panel" id="log" aria-labelledby="logTitle">
+          <div class="panel-heading"><div><h2 class="panel-title" id="logTitle">Записать сон</h2><p class="panel-subtitle">Пара деталей сегодня — больше понимания завтра</p></div><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span></div>
+          <form id="sleepForm">
+            <input type="hidden" id="editingId">
+            <div class="form-grid">
+              <div class="field"><label for="sleepDate">Дата ночи</label><input id="sleepDate" type="date" required></div>
+              <div class="field"><label for="durationOutput">Длительность</label><div class="duration-preview" id="durationOutput" aria-live="polite">Укажи время сна</div></div>
+              <div class="field"><label for="bedTime">Лёг(ла) спать</label><input id="bedTime" type="time" value="23:00" required></div>
+              <div class="field"><label for="wakeTime">Проснулся(лась)</label><input id="wakeTime" type="time" value="07:00" required></div>
+              <div class="field full"><span class="field-label">Как ты спал(а)?</span><div class="quality-options" role="radiogroup" aria-label="Качество сна">
+                <span class="quality-option"><input id="quality1" name="quality" type="radio" value="1"><label for="quality1" title="Очень плохо">😵</label></span>
+                <span class="quality-option"><input id="quality2" name="quality" type="radio" value="2"><label for="quality2" title="Плохо">😕</label></span>
+                <span class="quality-option"><input id="quality3" name="quality" type="radio" value="3" checked><label for="quality3" title="Нормально">😐</label></span>
+                <span class="quality-option"><input id="quality4" name="quality" type="radio" value="4"><label for="quality4" title="Хорошо">🙂</label></span>
+                <span class="quality-option"><input id="quality5" name="quality" type="radio" value="5"><label for="quality5" title="Отлично">😌</label></span>
+              </div></div>
+              <div class="field full"><span class="field-label">Что могло повлиять?</span><div class="tag-options" id="tagOptions"></div></div>
+              <div class="field full"><label for="sleepNotes">Заметки <span style="color:#768198;font-weight:400">(необязательно)</span></label><textarea id="sleepNotes" maxlength="500" placeholder="Сны, настроение или что хочется запомнить…"></textarea></div>
+              <div class="field full"><div class="button-row"><button class="btn btn-primary" type="submit" id="saveButton">Сохранить запись</button><button class="btn btn-quiet" type="button" id="cancelEdit" hidden>Отменить</button></div></div>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" id="cycles" aria-labelledby="cycleTitle">
+          <div class="panel-heading"><div><h2 class="panel-title" id="cycleTitle">Калькулятор циклов</h2><p class="panel-subtitle">Планируй пробуждение в своём ритме</p></div><span class="metric-icon" style="--tone:#7ed4ce"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16.7 15.5a8 8 0 0 1-8.2-8.2 8.2 8.2 0 1 0 8.2 8.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span></div>
+          <p class="cycle-intro">Цикл сна длится примерно 90 минут. Добавили 15 минут на засыпание.</p>
+          <div class="cycle-tabs" role="tablist" aria-label="Режим калькулятора"><button type="button" class="selected" data-mode="wake" role="tab" aria-selected="true">Во сколько встать?</button><button type="button" data-mode="bed" role="tab" aria-selected="false">Во сколько лечь?</button></div>
+          <div class="cycle-input-row"><label class="sr-only" for="cycleTime">Время для расчёта</label><input type="time" id="cycleTime" value="07:00"><button class="btn btn-primary" id="calculateCycles" type="button">Рассчитать</button></div>
+          <div class="cycle-results" id="cycleResults" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <section class="panel history-panel" id="history" aria-labelledby="historyTitle">
+        <div class="panel-heading">
+          <div><h2 class="panel-title" id="historyTitle">История сна</h2><p class="panel-subtitle" id="historyCount">Твои записи в одном месте</p></div>
+          <div class="history-tools">
+            <label class="sr-only" for="qualityFilter">Фильтр по качеству</label><select class="filter-select" id="qualityFilter"><option value="">Любое качество</option><option value="1">Оценка 1+</option><option value="2">Оценка 2+</option><option value="3">Оценка 3+</option><option value="4">Оценка 4+</option><option value="5">Только 5</option></select>
+            <label class="sr-only" for="tagFilter">Фильтр по фактору</label><select class="filter-select" id="tagFilter"><option value="">Любой фактор</option></select>
+          </div>
+        </div>
+        <div class="history-list" id="historyList"></div>
+        <div class="data-tools">
+          <span class="data-label">Твои данные остаются только в этом браузере</span>
+          <button type="button" class="btn btn-secondary" id="demoButton">Загрузить демо-данные</button>
+          <button type="button" class="btn btn-secondary" id="exportJson">Экспорт JSON</button>
+          <button type="button" class="btn btn-secondary" id="exportCsv">Экспорт CSV</button>
+          <button type="button" class="btn btn-secondary" id="importButton">Импорт</button>
+          <input type="file" id="importFile" accept=".json,.csv,application/json,text/csv" hidden>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Быстрая навигация">
+    <a class="active" href="#overview" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="10.5" width="7" height="10" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>Обзор</a>
+    <a href="#log" data-nav="log"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke="currentColor" stroke-width="1.5"/></svg>Запись</a>
+    <a href="#history" data-nav="history"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 4.5v4h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>История</a>
+    <a href="#cycles" data-nav="cycles"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="6" stroke="currentColor" stroke-width="1.6"/></svg>Циклы</a>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "somnia.sleepRecords.v1";
+      const GOAL_KEY = "somnia.sleepGoal.v1";
+      const DEFAULT_GOAL = 8;
+      const FACTORS = [
+        { id: "caffeine", label: "☕ Кофеин" },
+        { id: "exercise", label: "🏃 Спорт" },
+        { id: "stress", label: "🌧️ Стресс" },
+        { id: "screen", label: "📱 Экран" },
+        { id: "late-meal", label: "🍜 Поздний ужин" },
+        { id: "reading", label: "📖 Чтение" },
+        { id: "meditation", label: "🧘 Медитация" }
+      ];
+      const QUALITY_EMOJI = ["", "😵", "😕", "😐", "🙂", "😌"];
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const el = (id) => document.getElementById(id);
+      let records = loadRecords();
+      let goal = loadGoal();
+      let chartRange = 7;
+      let cycleMode = "wake";
+      let toastTimer;
+
+      function localDate(date = new Date()) {
+        const offset = date.getTimezoneOffset() * 60000;
+        return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+      }
+      function loadRecords() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (!Array.isArray(parsed)) throw new Error("Сохранённые данные имеют неверный формат.");
+          return parsed.map(validateRecord);
+        } catch (error) {
+          console.error("Не удалось прочитать записи сна:", error);
+          return [];
+        }
+      }
+      function loadGoal() {
+        try {
+          const value = Number(localStorage.getItem(GOAL_KEY));
+          return Number.isFinite(value) && value >= 4 && value <= 12 ? value : DEFAULT_GOAL;
+        } catch (error) {
+          console.error("Не удалось прочитать цель сна:", error);
+          return DEFAULT_GOAL;
+        }
+      }
+      function validateRecord(item) {
+        if (!item || typeof item !== "object" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.bedTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.wakeTime)) {
+          throw new Error("Одна или несколько записей имеют неверный формат.");
+        }
+        if (localDate(new Date(`${item.date}T12:00:00`)) !== item.date) throw new Error("В записи указана несуществующая дата.");
+        const quality = Number(item.quality);
+        if (!Number.isInteger(quality) || quality < 1 || quality > 5) throw new Error("В записи указана неверная оценка качества.");
+        const tags = Array.isArray(item.tags) ? item.tags.filter(tag => FACTORS.some(factor => factor.id === tag)) : [];
+        const record = {
+          id: String(item.id || makeId()), date: item.date, bedTime: item.bedTime, wakeTime: item.wakeTime,
+          quality, tags, notes: String(item.notes || "").slice(0, 500)
+        };
+        const duration = durationMinutes(record);
+        if (duration < 60 || duration > 960) throw new Error("Длительность сна должна быть от 1 до 16 часов.");
+        return record;
+      }
+      function makeId() {
+        return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      }
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
+        catch (error) { showToast("Не удалось сохранить данные. Проверь свободное место в браузере."); console.error("Ошибка сохранения:", error); }
+      }
+      function mins(time) { const [hours, minutes] = time.split(":").map(Number); return hours * 60 + minutes; }
+      function durationMinutes(record) {
+        let duration = mins(record.wakeTime) - mins(record.bedTime);
+        if (duration <= 0) duration += 1440;
+        return duration;
+      }
+      function durationLabel(minutes) { return `${Math.floor(minutes / 60)} ч ${String(minutes % 60).padStart(2, "0")} мин`; }
+      function formatDate(dateString, options = { day: "numeric", month: "short" }) {
+        return new Intl.DateTimeFormat("ru-RU", options).format(new Date(`${dateString}T12:00:00`));
+      }
+      function recordsSorted() { return [...records].sort((a, b) => b.date.localeCompare(a.date) || b.bedTime.localeCompare(a.bedTime)); }
+      function showToast(message) {
+        const toast = el("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+      }
+      function init() {
+        const today = localDate();
+        el("sleepDate").value = today;
+        el("topDate").textContent = formatDate(today, { weekday: "short", day: "numeric", month: "short" });
+        el("dateChip").textContent = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${today}T12:00:00`));
+        el("tagOptions").innerHTML = FACTORS.map(factor => `<span class="tag-chip"><input type="checkbox" id="tag-${factor.id}" value="${factor.id}"><label for="tag-${factor.id}">${escapeHtml(factor.label)}</label></span>`).join("");
+        el("tagFilter").insertAdjacentHTML("beforeend", FACTORS.map(factor => `<option value="${factor.id}">${escapeHtml(factor.label)}</option>`).join(""));
+        bindEvents();
+        renderAll();
+        updateDurationPreview();
+        calculateCycles();
+      }
+      function bindEvents() {
+        ["bedTime", "wakeTime"].forEach(id => el(id).addEventListener("input", updateDurationPreview));
+        el("sleepForm").addEventListener("submit", saveRecord);
+        el("cancelEdit").addEventListener("click", resetForm);
+        el("qualityFilter").addEventListener("change", renderHistory);
+        el("tagFilter").addEventListener("change", renderHistory);
+        $$(".segmented button").forEach(button => button.addEventListener("click", () => {
+          chartRange = Number(button.dataset.range);
+          $$(".segmented button").forEach(item => {
+            const selected = item === button;
+            item.classList.toggle("selected", selected);
+            item.setAttribute("aria-pressed", String(selected));
+          });
+          renderCharts();
+          renderMetrics();
+        }));
+        $$(".cycle-tabs button").forEach(button => button.addEventListener("click", () => {
+          cycleMode = button.dataset.mode;
+          $$(".cycle-tabs button").forEach(item => {
+            const selected = item === button;
+            item.classList.toggle("selected", selected);
+            item.setAttribute("aria-selected", String(selected));
+          });
+          calculateCycles();
+        }));
+        el("calculateCycles").addEventListener("click", calculateCycles);
+        el("cycleTime").addEventListener("change", calculateCycles);
+        el("demoButton").addEventListener("click", loadDemo);
+        el("editGoal").addEventListener("click", editGoal);
+        el("exportJson").addEventListener("click", exportJson);
+        el("exportCsv").addEventListener("click", exportCsv);
+        el("importButton").addEventListener("click", () => el("importFile").click());
+        el("importFile").addEventListener("change", importFile);
+        el("quickAdd").addEventListener("click", () => el("log").scrollIntoView({ behavior: "smooth" }));
+        $$(".nav-link, .mobile-nav a").forEach(link => link.addEventListener("click", () => {
+          $$("[data-nav]").forEach(item => item.classList.toggle("active", item.dataset.nav === link.dataset.nav));
+        }));
+        window.addEventListener("resize", debounce(renderCharts, 120));
+      }
+      function debounce(callback, delay) {
+        let timer;
+        return () => { clearTimeout(timer); timer = setTimeout(callback, delay); };
+      }
+      function updateDurationPreview() {
+        const bed = el("bedTime").value, wake = el("wakeTime").value;
+        if (!bed || !wake) { el("durationOutput").textContent = "Укажи время сна"; return; }
+        const minutes = durationMinutes({ bedTime: bed, wakeTime: wake });
+        if (minutes > 960) {
+          el("durationOutput").textContent = "Проверь время — больше 16 часов";
+          el("durationOutput").style.color = "var(--warning)";
+          return;
+        }
+        el("durationOutput").style.color = "";
+        el("durationOutput").textContent = `≈ ${durationLabel(minutes)}`;
+      }
+      function saveRecord(event) {
+        event.preventDefault();
+        const id = el("editingId").value;
+        const record = {
+          id: id || makeId(), date: el("sleepDate").value, bedTime: el("bedTime").value, wakeTime: el("wakeTime").value,
+          quality: Number($('input[name="quality"]:checked').value),
+          tags: $$("#tagOptions input:checked").map(input => input.value), notes: el("sleepNotes").value.trim()
+        };
+        if (!record.date || !record.bedTime || !record.wakeTime) { showToast("Заполни дату и время сна."); return; }
+        const duration = durationMinutes(record);
+        if (duration < 60 || duration > 960) { showToast("Длительность сна должна быть от 1 до 16 часов."); return; }
+        if (id) records = records.map(item => item.id === id ? record : item);
+        else records.push(record);
+        persist();
+        resetForm();
+        renderAll();
+        showToast(id ? "Запись обновлена" : "Сон записан — хороших снов ✨");
+      }
+      function resetForm() {
+        el("sleepForm").reset();
+        el("editingId").value = "";
+        el("sleepDate").value = localDate();
+        el("bedTime").value = "23:00";
+        el("wakeTime").value = "07:00";
+        el("quality3").checked = true;
+        el("saveButton").textContent = "Сохранить запись";
+        el("cancelEdit").hidden = true;
+        updateDurationPreview();
+      }
+      function renderAll() { renderMetrics(); renderCharts(); renderCorrelations(); renderHistory(); }
+      function editGoal() {
+        const answer = window.prompt("Цель сна в часах (от 4 до 12; можно указать половину часа):", String(goal));
+        if (answer === null) return;
+        const nextGoal = Number(answer.replace(",", "."));
+        if (!Number.isFinite(nextGoal) || nextGoal < 4 || nextGoal > 12 || Math.round(nextGoal * 2) !== nextGoal * 2) {
+          showToast("Укажи цель от 4 до 12 часов с шагом в 30 минут.");
+          return;
+        }
+        try { localStorage.setItem(GOAL_KEY, String(nextGoal)); }
+        catch (error) {
+          console.error("Не удалось сохранить цель сна:", error);
+          showToast("Не удалось сохранить цель в браузере.");
+          return;
+        }
+        goal = nextGoal;
+        renderAll();
+        showToast(`Цель сна обновлена: ${goal} ч`);
+      }
+      function recordsInRange(days) {
+        const today = new Date(`${localDate()}T12:00:00`);
+        const start = new Date(today);
+        start.setDate(start.getDate() - days + 1);
+        const startKey = localDate(start);
+        const endKey = localDate(today);
+        return records.filter(record => record.date >= startKey && record.date <= endKey);
+      }
+      function renderMetrics() {
+        const periodRecords = recordsInRange(chartRange);
+        const total = periodRecords.reduce((sum, record) => sum + durationMinutes(record), 0);
+        const avg = periodRecords.length ? Math.round(total / periodRecords.length) : 0;
+        const quality = periodRecords.length ? periodRecords.reduce((sum, record) => sum + record.quality, 0) / periodRecords.length : 0;
+        const balance = total - chartRange * goal * 60;
+        el("avgDuration").textContent = periodRecords.length ? `${Math.floor(avg / 60)} ч ${String(avg % 60).padStart(2, "0")}` : "—";
+        el("durationFoot").textContent = periodRecords.length ? `За ${chartRange} ${chartRange === 7 ? "дней" : "дней"} · ${periodRecords.length} ${plural(periodRecords.length, "запись", "записи", "записей")}` : `Нет записей за ${chartRange} дней`;
+        el("avgQuality").textContent = periodRecords.length ? `${quality.toFixed(1)} / 5` : "—";
+        el("qualityFoot").textContent = periodRecords.length ? `Средняя оценка за ${chartRange} дней` : "Добавь первую оценку";
+        el("sleepBalance").textContent = periodRecords.length ? `${balance >= 0 ? "+" : "−"}${durationLabel(Math.abs(balance))}` : "—";
+        el("balanceFoot").innerHTML = periodRecords.length ? `${balance >= 0 ? '<span class="positive">Профицит</span>' : '<span class="negative">Долг сна</span>'} · цель ${goal} ч / ночь` : `Цель ${goal} часов за ночь`;
+        const streak = calculateStreak();
+        el("streakValue").textContent = `${streak} ${plural(streak, "день", "дня", "дней")}`;
+        el("streakFoot").textContent = streak ? "Ты держишь свой ритм — так держать" : "Заполни дневник — найди свой ритм";
+        el("sidebarGoal").textContent = goal;
+        const latest = recordsSorted()[0];
+        const latestDuration = latest ? durationMinutes(latest) : 0;
+        el("goalProgress").style.width = `${Math.min(100, latestDuration / (goal * 60) * 100)}%`;
+        el("goalHint").textContent = latest ? `${Math.round(latestDuration / (goal * 60) * 100)}% цели в последнюю ночь` : "Небольшие привычки — большие перемены";
+      }
+      function plural(number, one, few, many) {
+        const lastTwo = number % 100;
+        if (lastTwo >= 11 && lastTwo <= 14) return many;
+        const last = number % 10;
+        return last === 1 ? one : last >= 2 && last <= 4 ? few : many;
+      }
+      function calculateStreak() {
+        const goodDays = new Set(records.filter(record => durationMinutes(record) >= goal * 60 - 30 && record.quality >= 3).map(record => record.date));
+        if (!goodDays.size) return 0;
+        const todayKey = localDate();
+        const today = new Date(`${todayKey}T12:00:00`);
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayKey = localDate(yesterday);
+        const latestDate = recordsSorted()[0].date;
+        if (latestDate < yesterdayKey || (latestDate === todayKey && !goodDays.has(todayKey))) return 0;
+        let cursor = new Date(`${(goodDays.has(todayKey) ? todayKey : yesterdayKey)}T12:00:00`);
+        let count = 0;
+        for (let index = 0; index < 366; index++) {
+          const key = localDate(cursor);
+          if (!goodDays.has(key)) break;
+          count++;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        return count;
+      }
+      function renderCharts() { renderDurationChart(); renderQualityChart(); }
+      function renderDurationChart() {
+        const container = el("durationChart");
+        const width = Math.max(300, container.clientWidth || 700);
+        const height = 230, left = 34, right = 10, top = 12, bottom = 28;
+        const plotW = width - left - right, plotH = height - top - bottom;
+        const today = new Date(`${localDate()}T12:00:00`);
+        const daily = [];
+        for (let i = chartRange - 1; i >= 0; i--) {
+          const date = new Date(today); date.setDate(date.getDate() - i);
+          const key = localDate(date);
+          const match = records.filter(record => record.date === key);
+          const value = match.length ? match.reduce((sum, record) => sum + durationMinutes(record), 0) / match.length / 60 : null;
+          daily.push({ date, key, value });
+        }
+        const maxValue = Math.max(10, goal + 2, ...daily.map(day => day.value || 0));
+        const step = chartRange === 7 ? 2 : 4;
+        let grid = "";
+        for (let hour = 0; hour <= maxValue; hour += step) {
+          const y = top + plotH - (hour / maxValue) * plotH;
+          grid += `<line class="chart-gridline" x1="${left}" y1="${y}" x2="${width - right}" y2="${y}"/><text class="chart-axis" x="${left - 8}" y="${y + 3}" text-anchor="end">${hour}ч</text>`;
+        }
+        const targetY = top + plotH - (goal / maxValue) * plotH;
+        let bars = "";
+        const slot = plotW / chartRange;
+        daily.forEach((day, index) => {
+          const x = left + index * slot + slot * .21, barW = Math.max(3, slot * .58);
+          if (day.value !== null) {
+            const barH = Math.max(2, day.value / maxValue * plotH);
+            bars += `<rect class="chart-bar" x="${x}" y="${top + plotH - barH}" width="${barW}" height="${barH}" rx="${Math.min(5, barW / 2)}"><title>${escapeHtml(formatDate(day.key))}: ${durationLabel(Math.round(day.value * 60))}</title></rect>`;
+          }
+          if (chartRange === 7 || index % 5 === 0 || index === chartRange - 1) {
+            const label = chartRange === 7
+              ? new Intl.DateTimeFormat("ru-RU", { weekday: "short" }).format(day.date).replace(".", "")
+              : `${day.date.getDate()}.${String(day.date.getMonth() + 1).padStart(2, "0")}`;
+            bars += `<text class="chart-axis" x="${left + index * slot + slot / 2}" y="${height - 7}" text-anchor="middle">${label}</text>`;
+          }
+        });
+        container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="barGradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#aaa5ff"/><stop offset="100%" stop-color="#6866c9" stop-opacity=".55"/></linearGradient></defs>${grid}<line class="chart-target" x1="${left}" y1="${targetY}" x2="${width - right}" y2="${targetY}"/><text class="chart-axis" x="${width - right}" y="${targetY - 5}" text-anchor="end" fill="#e6b96d">${goal} ч</text>${bars}</svg>`;
+      }
+      function renderQualityChart() {
+        const container = el("qualityChart");
+        const width = Math.max(260, container.clientWidth || 440), height = 165, left = 18, right = 12, top = 12, bottom = 25;
+        const plotW = width - left - right, plotH = height - top - bottom;
+        const today = new Date(`${localDate()}T12:00:00`);
+        const days = [];
+        for (let i = 6; i >= 0; i--) {
+          const date = new Date(today); date.setDate(date.getDate() - i);
+          const key = localDate(date), matches = records.filter(record => record.date === key);
+          days.push({ key, date, value: matches.length ? matches.reduce((sum, record) => sum + record.quality, 0) / matches.length : null });
+        }
+        const yFor = value => top + plotH - (value - 1) / 4 * plotH;
+        let grid = "";
+        [1, 2, 3, 4, 5].forEach(value => {
+          const y = yFor(value);
+          grid += `<line class="chart-gridline" x1="${left}" y1="${y}" x2="${width - right}" y2="${y}"/><text class="chart-axis" x="${left - 7}" y="${y + 3}" text-anchor="end">${value}</text>`;
+        });
+        const points = days.map((day, index) => day.value === null ? null : `${left + index * plotW / 6},${yFor(day.value)}`);
+        const segments = [];
+        let current = [];
+        points.forEach(point => {
+          if (point) current.push(point);
+          else if (current.length) { segments.push(current.join(" ")); current = []; }
+        });
+        if (current.length) segments.push(current.join(" "));
+        let marks = "";
+        days.forEach((day, index) => {
+          const x = left + index * plotW / 6;
+          if (day.value !== null) marks += `<circle cx="${x}" cy="${yFor(day.value)}" r="3.5" fill="#a5a4ff" stroke="#171e35" stroke-width="2"><title>${escapeHtml(formatDate(day.key))}: ${day.value.toFixed(1)} / 5</title></circle>`;
+          marks += `<text class="chart-axis" x="${x}" y="${height - 6}" text-anchor="middle">${new Intl.DateTimeFormat("ru-RU", { weekday: "short" }).format(day.date).replace(".", "")}</text>`;
+        });
+        container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${grid}${segments.map(segment => `<polyline points="${segment}" fill="none" stroke="#a5a4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}${marks}</svg>`;
+      }
+      function renderCorrelations() {
+        const container = el("correlations");
+        const used = FACTORS.map(factor => {
+          const related = records.filter(record => record.tags.includes(factor.id));
+          if (related.length < 2) return null;
+          const score = related.reduce((sum, record) => sum + record.quality, 0) / related.length;
+          return { ...factor, score, count: related.length };
+        }).filter(Boolean).sort((a, b) => a.score - b.score);
+        if (!used.length) {
+          container.innerHTML = '<div class="empty-note">Добавь несколько записей с тегами — здесь появятся личные закономерности.</div>';
+          return;
+        }
+        container.innerHTML = used.slice(0, 5).map(item => {
+          const status = item.score >= 3.5 ? "выше среднего" : item.score < 2.5 ? "ниже среднего" : "среднее";
+          return `<div class="correlation-row"><div class="correlation-name">${escapeHtml(item.label)}</div><div class="correlation-score">${item.score.toFixed(1)} · ${status}</div><div class="correlation-track"><div class="correlation-fill" style="width:${item.score / 5 * 100}%"></div></div></div>`;
+        }).join("");
+      }
+      function renderHistory() {
+        const list = el("historyList");
+        const qualityFilter = Number(el("qualityFilter").value || 0);
+        const tagFilter = el("tagFilter").value;
+        const visible = recordsSorted().filter(record => (!qualityFilter || (qualityFilter === 5 ? record.quality === 5 : record.quality >= qualityFilter)) && (!tagFilter || record.tags.includes(tagFilter)));
+        el("historyCount").textContent = `${visible.length} ${plural(visible.length, "запись", "записи", "записей")}${visible.length !== records.length ? ` из ${records.length}` : ""}`;
+        if (!visible.length) {
+          list.innerHTML = `<div class="empty-history">${records.length ? "По этим фильтрам записей не найдено." : "Пока нет записей. Сохрани первый сон или загрузи демо-данные."}</div>`;
+          return;
+        }
+        list.innerHTML = visible.map(record => {
+          const tags = record.tags.map(tag => FACTORS.find(factor => factor.id === tag)).filter(Boolean);
+          return `<article class="history-item">
+            <div><div class="history-date">${escapeHtml(formatDate(record.date, { day: "numeric", month: "long", year: "numeric" }))}</div><div class="history-note">${escapeHtml(record.notes || "Заметок нет")}</div></div>
+            <div class="history-mid"><div class="history-time">${escapeHtml(record.bedTime)} → ${escapeHtml(record.wakeTime)}</div><div class="history-tags">${tags.map(tag => `<span class="history-tag">${escapeHtml(tag.label)}</span>`).join("")}</div></div>
+            <div class="history-duration">${durationLabel(durationMinutes(record))}</div>
+            <div class="history-quality">${QUALITY_EMOJI[record.quality]} ${record.quality}/5</div>
+            <div class="history-actions"><button class="small-action" type="button" data-action="edit" data-id="${escapeHtml(record.id)}" aria-label="Редактировать запись">Изменить</button><button class="small-action" type="button" data-action="delete" data-id="${escapeHtml(record.id)}" aria-label="Удалить запись">Удалить</button></div>
+          </article>`;
+        }).join("");
+        $$("[data-action]", list).forEach(button => button.addEventListener("click", () => {
+          const record = records.find(item => item.id === button.dataset.id);
+          if (!record) return;
+          if (button.dataset.action === "edit") editRecord(record);
+          else deleteRecord(record);
+        }));
+      }
+      function editRecord(record) {
+        el("editingId").value = record.id;
+        el("sleepDate").value = record.date;
+        el("bedTime").value = record.bedTime;
+        el("wakeTime").value = record.wakeTime;
+        el(`quality${record.quality}`).checked = true;
+        el("sleepNotes").value = record.notes;
+        $$("#tagOptions input").forEach(input => { input.checked = record.tags.includes(input.value); });
+        el("saveButton").textContent = "Сохранить изменения";
+        el("cancelEdit").hidden = false;
+        updateDurationPreview();
+        el("log").scrollIntoView({ behavior: "smooth" });
+      }
+      function deleteRecord(record) {
+        if (!window.confirm(`Удалить запись за ${formatDate(record.date, { day: "numeric", month: "long" })}? Это действие нельзя отменить.`)) return;
+        records = records.filter(item => item.id !== record.id);
+        persist();
+        renderAll();
+        showToast("Запись удалена");
+      }
+      function calculateCycles() {
+        const input = el("cycleTime").value;
+        if (!input) { el("cycleResults").innerHTML = '<div class="cycle-empty">Выбери время для расчёта.</div>'; return; }
+        const base = mins(input);
+        const results = [];
+        if (cycleMode === "wake") {
+          [6, 5, 4, 3].forEach(cycles => {
+            let time = (base - 15 - cycles * 90) % 1440;
+            if (time < 0) time += 1440;
+            results.push({ time, cycles });
+          });
+        } else {
+          [6, 5, 4, 3].forEach(cycles => {
+            const time = (base + 15 + cycles * 90) % 1440;
+            results.push({ time, cycles });
+          });
+        }
+        el("cycleResults").innerHTML = results.map((item, index) => {
+          const time = `${String(Math.floor(item.time / 60)).padStart(2, "0")}:${String(item.time % 60).padStart(2, "0")}`;
+          return `<div class="cycle-result ${index === 0 ? "recommended" : ""}"><span class="cycle-time">${time}</span><span class="cycle-detail">${item.cycles} ${plural(item.cycles, "цикл", "цикла", "циклов")} · ${item.cycles * 1.5} ч сна${index === 0 ? " · оптимально" : ""}</span></div>`;
+        }).join("");
+      }
+      function loadDemo() {
+        if (records.length && !window.confirm("Добавить демо-записи к твоим данным? Даты, которые уже заполнены, не изменятся.")) return;
+        const samples = [
+          [7.6,4,["reading"],"Спокойный вечер, быстро уснул(а)."],[6.4,3,["caffeine","screen"],"Долго не мог(ла) отключиться."],
+          [8.1,5,["meditation"],"Проснулся(лась) очень бодро."],[7.2,4,["exercise"],"Хорошая прогулка днём."],
+          [5.9,2,["stress","late-meal"],"Слишком много мыслей перед сном."],[8.4,5,["reading","meditation"],"Тихий вечер без телефона."],
+          [7.8,4,["exercise"],"Заснул(а) почти сразу."],[6.8,3,["screen"],"Поздно закончил(а) смотреть сериал."],
+          [8.2,5,["meditation","reading"],"Чувствую себя отдохнувшим(ей)."],[7.1,4,["caffeine"],"Кофе был только утром."],
+          [6.2,2,["stress","screen"],"Рабочий день выдался напряжённым."],[8.6,5,["exercise","reading"],"Отличный глубокий сон."],
+          [7.7,4,["late-meal"],"Ужин был чуть поздновато."],[8.0,5,["meditation"],"Очень спокойная ночь."]
+        ];
+        const existingDates = new Set(records.map(record => record.date));
+        const today = new Date(`${localDate()}T12:00:00`);
+        const newRecords = samples.map((sample, index) => {
+          const date = new Date(today); date.setDate(date.getDate() - (13 - index));
+          const dateKey = localDate(date);
+          const bed = 22 * 60 + (index * 17 % 90);
+          const total = Math.round(sample[0] * 60);
+          const wake = (bed + total) % 1440;
+          return {
+            id: makeId(), date: dateKey,
+            bedTime: `${String(Math.floor(bed / 60)).padStart(2, "0")}:${String(bed % 60).padStart(2, "0")}`,
+            wakeTime: `${String(Math.floor(wake / 60)).padStart(2, "0")}:${String(wake % 60).padStart(2, "0")}`,
+            quality: sample[1], tags: sample[2], notes: sample[3]
+          };
+        }).filter(record => !existingDates.has(record.date));
+        if (!newRecords.length) { showToast("Демо-записи за эти даты уже есть."); return; }
+        records = records.concat(newRecords);
+        persist();
+        renderAll();
+        showToast(`Добавлено демо-записей: ${newRecords.length}`);
+      }
+      function downloadFile(name, content, type) {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url; anchor.download = name; anchor.click();
+        URL.revokeObjectURL(url);
+      }
+      function exportJson() {
+        downloadFile(`somnia-sleep-${localDate()}.json`, JSON.stringify({ version: 1, goal, records }, null, 2), "application/json;charset=utf-8");
+        showToast("JSON-файл подготовлен");
+      }
+      function csvCell(value) { return `"${String(value).replace(/"/g, '""')}"`; }
+      function exportCsv() {
+        const rows = [["date","bedTime","wakeTime","quality","tags","notes"], ...recordsSorted().map(record => [record.date, record.bedTime, record.wakeTime, record.quality, record.tags.join("|"), record.notes])];
+        downloadFile(`somnia-sleep-${localDate()}.csv`, "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+        showToast("CSV-файл подготовлен");
+      }
+      function parseCsv(text) {
+        const rows = [];
+        let row = [], cell = "", quoted = false;
+        for (let i = 0; i < text.length; i++) {
+          const char = text[i];
+          if (quoted && char === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+          else if (char === '"') quoted = !quoted;
+          else if (!quoted && char === ",") { row.push(cell); cell = ""; }
+          else if (!quoted && (char === "\n" || char === "\r")) {
+            if (char === "\r" && text[i + 1] === "\n") i++;
+            row.push(cell); if (row.some(value => value !== "")) rows.push(row);
+            row = []; cell = "";
+          } else cell += char;
+        }
+        if (quoted) throw new Error("CSV-файл содержит незакрытое поле в кавычках.");
+        if (cell || row.length) { row.push(cell); rows.push(row); }
+        if (!rows.length) throw new Error("CSV-файл пуст.");
+        const headers = rows.shift().map(header => header.trim().replace(/^\uFEFF/, ""));
+        const required = ["date", "bedTime", "wakeTime", "quality"];
+        if (!required.every(header => headers.includes(header))) throw new Error("В CSV нужны столбцы date, bedTime, wakeTime и quality.");
+        return rows.map(values => {
+          const item = {};
+          headers.forEach((header, index) => { item[header] = values[index] || ""; });
+          return validateRecord({
+            id: makeId(), date: item.date, bedTime: item.bedTime, wakeTime: item.wakeTime,
+            quality: Number(item.quality), tags: item.tags ? item.tags.split("|") : [], notes: item.notes || ""
+          });
+        });
+      }
+      async function importFile(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          let imported;
+          if (file.name.toLowerCase().endsWith(".csv")) imported = parseCsv(text);
+          else {
+            const parsed = JSON.parse(text);
+            const items = Array.isArray(parsed) ? parsed : parsed.records;
+            if (!Array.isArray(items)) throw new Error("JSON должен содержать массив записей или поле records.");
+            imported = items.map(validateRecord);
+            if (!Array.isArray(parsed) && Number.isFinite(Number(parsed.goal)) && Number(parsed.goal) >= 4 && Number(parsed.goal) <= 12) {
+              goal = Number(parsed.goal);
+              localStorage.setItem(GOAL_KEY, String(goal));
+            }
+          }
+          if (!imported.length) throw new Error("В файле нет записей для импорта.");
+          const byId = new Map(records.map(record => [record.id, record]));
+          imported.forEach(record => byId.set(record.id, record));
+          records = Array.from(byId.values());
+          persist();
+          renderAll();
+          showToast(`Импортировано записей: ${imported.length}`);
+        } catch (error) {
+          console.error("Ошибка импорта:", error);
+          showToast(`Не удалось импортировать: ${error.message}`);
+        } finally { event.target.value = ""; }
+      }
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+      }
+      init();
+    })();
+  </script>
+</body>
+</html>
